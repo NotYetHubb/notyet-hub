@@ -1,6 +1,9 @@
 --[[
-	Not Yet. Hub v5.5 — Interfaz renovada + panel Private para Owner
+	Not Yet. Hub v5.6 — Interfaz renovada + panel Private para Owner
 	============================================================
+	Novedades de v5.6:
+	  • El gatito giratorio de la esquina superior izquierda ahora se ve
+	    redondo (recorte circular con UICorner) en lugar de cuadrado.
 	Novedades de v5.5:
 	  • Actualización automática remota: si configuras AUTO_UPDATE_URL con
 	    la URL de texto plano del NotYetHub.lua más reciente, cada vez que
@@ -81,7 +84,7 @@ local LocalPlayer = Players.LocalPlayer
 -- ============================================================
 -- CONFIGURACIÓN GENERAL
 -- ============================================================
-local HUB_VERSION = "5.5"
+local HUB_VERSION = "5.6"
 local DISCORD_INVITE = "discord.gg/2xRzcdb9jS"
 local DISCORD_LINK = "https://" .. DISCORD_INVITE
 local DISCORD_ICON = "rbxassetid://140153179015797" -- icono de Discord
