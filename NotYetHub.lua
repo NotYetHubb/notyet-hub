@@ -1,6 +1,14 @@
 --[[
-	Not Yet. Hub v5.6 — Interfaz renovada + panel Private para Owner
+	Not Yet. Hub v5.7 — Interfaz renovada + panel Private para Owner
 	============================================================
+	Novedades de v5.7:
+	  • Keysystem de Junkie integrado al inicio del script (bloque original
+	    sin cambios): el hub espera a que la clave sea válida antes de
+	    abrirse; si se cierra la ventana sin validar, no se abre el hub.
+	  • Pestaña Info renovada: explica qué contiene el hub (interfaz,
+	    scripts, Private, rangos y extras) y muestra una tarjeta con los
+	    detalles técnicos (versión, executor, atajo, scripts, actualización
+	    y keysystem). El contenido se puede desplazar con la rueda.
 	Novedades de v5.6:
 	  • El gatito giratorio de la esquina superior izquierda ahora se ve
 	    redondo (recorte circular con UICorner) en lugar de cuadrado.
@@ -84,7 +92,7 @@ local LocalPlayer = Players.LocalPlayer
 -- ============================================================
 -- CONFIGURACIÓN GENERAL
 -- ============================================================
-local HUB_VERSION = "5.6"
+local HUB_VERSION = "5.7"
 local DISCORD_INVITE = "discord.gg/2xRzcdb9jS"
 local DISCORD_LINK = "https://" .. DISCORD_INVITE
 local DISCORD_ICON = "rbxassetid://140153179015797" -- icono de Discord
@@ -230,6 +238,64 @@ end
 
 if tryRemoteUpdate() then
 	return
+end
+
+-- ============================================================
+-- KEYSYSTEM DE JUNKIE (bloque original, sin cambios)
+-- ============================================================
+-- Docs  -- https://github.com/Cobruhehe/expert-octo-doodle
+local Arqel = loadstring(game:HttpGet("https://cdn.jnkie.com/arquelui.lua"))()
+
+Arqel.Appearance.Title = "Junkie"
+Arqel.Appearance.Icon = "rbxassetid://134697043118282"
+Arqel.Links.Discord = "Discord.gg/jnkie"
+Arqel.Storage.FileName = "Jnkie_key"
+-- Arqel.Options.KeylessUI = true
+
+Arqel.Theme.Accent = Color3.fromRGB(110, 60, 255)
+Arqel.Theme.AccentHover = Color3.fromRGB(130, 90, 255)
+Arqel.Theme.Background = Color3.fromRGB(10, 10, 20)
+Arqel.Theme.Header = Color3.fromRGB(15, 15, 30)
+Arqel.Theme.Input = Color3.fromRGB(20, 20, 40)
+Arqel.Theme.Text = Color3.fromRGB(255, 255, 255)
+Arqel.Theme.TextDim = Color3.fromRGB(160, 160, 200)
+Arqel.Theme.Success = Color3.fromRGB(0, 220, 180)
+Arqel.Theme.Error = Color3.fromRGB(255, 70, 90)
+Arqel.Theme.StatusIdle = Color3.fromRGB(120, 100, 200)
+
+Arqel.Shop = {
+    Enabled = true,
+    Icon = "",
+    Title = "Get Premium",
+    Subtitle = "Instant delivery • 24/7 support",
+    ButtonText = "Buy",
+    Link = "jnkie.com"
+}
+
+Arqel:LaunchJunkie({
+    Service = "NotYethub",
+    Identifier = "1253973",
+    Provider = "NotYet"
+})
+
+Config = {
+    api = "c10ece25-8553-4e19-9ce9-c9de4fc420ff",
+    service = "NotYethub",
+    provider = "NotYet"
+}
+
+-- El keysystem de Junkie abre su interfaz y regresa de inmediato; esperamos a
+-- que la clave quede validada antes de cargar el hub. Si se cierra la ventana
+-- sin validar, el script termina sin abrir el hub.
+while true do
+	local scriptKey = getgenv().SCRIPT_KEY
+	if scriptKey == "_CLOSED_" or getgenv().ArqelClosed then
+		return
+	end
+	if scriptKey ~= nil and scriptKey ~= "" then
+		break
+	end
+	task.wait(0.1)
 end
 
 -- Paleta de colores
@@ -2739,9 +2805,9 @@ SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
 end)
 
 -- ==========================================
--- PÁGINA INFO (logo de Discord + invitación)
+-- PÁGINA INFO (contenido del hub, detalles, logo de Discord + invitación)
 -- ==========================================
-local InfoPage = createPage("InfoPage", "Info", "Información y enlaces del hub", "v" .. HUB_VERSION, 52)
+local InfoPage = createPage("InfoPage", "Info", "Información, contenido y enlaces del hub", "v" .. HUB_VERSION, 52)
 pages.info = InfoPage
 
 local DiscordButton = new("TextButton", {
@@ -2900,50 +2966,169 @@ DiscordButton.Activated:Connect(function()
 	end)
 end)
 
--- Tarjeta de detalles del hub
-local DetailsCard = new("Frame", {
-	Name = "DetailsCard",
-	Position = UDim2.fromOffset(22, 170),
-	Size = UDim2.new(1, -44, 0, 166),
-	BackgroundColor3 = COLOR.card,
-	BackgroundTransparency = 0.05,
+-- Contenido informativo con scroll
+local InfoScroll = new("ScrollingFrame", {
+	Name = "InfoScroll",
+	Position = UDim2.fromOffset(22, 166),
+	Size = UDim2.new(1, -44, 0, 200),
+	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+	ScrollBarThickness = 3,
+	ScrollBarImageColor3 = NEON_COLOR,
+	ScrollBarImageTransparency = 0.2,
 	ZIndex = 2,
 	Parent = InfoPage,
 }, {
-	new("UICorner", { CornerRadius = UDim.new(0, 14) }),
-	new("UIStroke", { Color = BORDER_WHITE, Transparency = 0.93, Thickness = 1 }),
+	new("UIListLayout", {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 10),
+	}),
+})
+
+local function createInfoCard(name, layoutOrder)
+	return new("Frame", {
+		Name = name,
+		LayoutOrder = layoutOrder,
+		Size = UDim2.new(1, -4, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = COLOR.card,
+		BackgroundTransparency = 0.05,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = InfoScroll,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		new("UIStroke", { Color = BORDER_WHITE, Transparency = 0.93, Thickness = 1 }),
+		new("UIPadding", {
+			PaddingTop = UDim.new(0, 12),
+			PaddingBottom = UDim.new(0, 12),
+			PaddingLeft = UDim.new(0, 14),
+			PaddingRight = UDim.new(0, 14),
+		}),
+		new("UIListLayout", {
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 6),
+		}),
+	})
+end
+
+-- Tarjeta 1: qué contiene el hub
+local AboutCard = createInfoCard("AboutCard", 1)
+
+new("TextLabel", {
+	Name = "AboutTitle",
+	LayoutOrder = 1,
+	BackgroundTransparency = 1,
+	Size = UDim2.new(1, 0, 0, 18),
+	Font = Enum.Font.GothamBold,
+	Text = "¿Qué contiene Not Yet. Hub?",
+	TextColor3 = COLOR.text,
+	TextSize = 14,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 3,
+	Parent = AboutCard,
+})
+
+local aboutFeatures = {
+	{
+		title = "Interfaz",
+		text = "Hub arrastrable con blur, nieve animada, cursor personalizado, reloj de 12 horas, gatito giratorio y de fondo. Se abre y cierra con RightShift.",
+	},
+	{
+		title = "Scripts",
+		text = "Lista de scripts con buscador, icono real de cada juego, visitas totales y jugadores activos; se ejecutan con un clic.",
+	},
+	{
+		title = "Private (solo Owner)",
+		text = "Jugadores usando el hub en todos los juegos y servidores. Al pulsar a uno se abren sus comandos: Traer, Que se una a mí, Unirse a su servidor, Ir, Congelar/Descongelar, Matar, Cerrar hub y Kick.",
+	},
+	{
+		title = "Rangos",
+		text = "Owner (pestaña Private y comandos) y Buyer (rango por defecto para el resto de usuarios).",
+	},
+	{
+		title = "Extras",
+		text = "Detección del executor, Discord copiable, actualización automática remota y keysystem de Junkie.",
+	},
+}
+
+for featureIndex, feature in ipairs(aboutFeatures) do
+	new("TextLabel", {
+		Name = "Feature_" .. tostring(featureIndex),
+		LayoutOrder = featureIndex + 1,
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Font = Enum.Font.Gotham,
+		RichText = true,
+		Text = "<b>" .. feature.title .. ":</b> " .. feature.text,
+		TextColor3 = COLOR.textSoft,
+		TextSize = 12,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		ZIndex = 3,
+		Parent = AboutCard,
+	})
+end
+
+-- Tarjeta 2: detalles técnicos del hub
+local DetailsCard = createInfoCard("DetailsCard", 2)
+
+new("TextLabel", {
+	Name = "DetailsTitle",
+	LayoutOrder = 1,
+	BackgroundTransparency = 1,
+	Size = UDim2.new(1, 0, 0, 18),
+	Font = Enum.Font.GothamBold,
+	Text = "Detalles del hub",
+	TextColor3 = COLOR.text,
+	TextSize = 14,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 3,
+	Parent = DetailsCard,
 })
 
 local detailRows = {
+	{ label = "Versión del hub", value = "v" .. HUB_VERSION },
 	{ label = "Executor", value = executorDisplay },
 	{ label = "Atajo del menú", value = "RightShift" },
 	{ label = "Scripts disponibles", value = tostring(#scriptList) },
-	{ label = "Versión del hub", value = "v" .. HUB_VERSION },
+	{ label = "Actualización", value = AUTO_UPDATE_URL ~= "" and "Automática" or "Manual" },
+	{ label = "Keysystem", value = "Junkie" },
 }
 
 for rowIndex, row in ipairs(detailRows) do
-	local rowY = 3 + (rowIndex - 1) * 40
-
-	new("TextLabel", {
-		Name = "Label_" .. tostring(rowIndex),
+	local rowFrame = new("Frame", {
+		Name = "Row_" .. tostring(rowIndex),
+		LayoutOrder = rowIndex + 1,
+		Size = UDim2.new(1, 0, 0, 20),
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(18, rowY),
-		Size = UDim2.new(0, 150, 0, 40),
-		Font = Enum.Font.Gotham,
-		Text = row.label,
-		TextColor3 = COLOR.textMuted,
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 3,
 		Parent = DetailsCard,
 	})
 
 	new("TextLabel", {
-		Name = "Value_" .. tostring(rowIndex),
+		Name = "Label",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(0, 180, 1, 0),
+		Font = Enum.Font.Gotham,
+		Text = row.label,
+		TextColor3 = COLOR.textMuted,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 4,
+		Parent = rowFrame,
+	})
+
+	new("TextLabel", {
+		Name = "Value",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -18, 0, rowY),
-		Size = UDim2.new(0, 290, 0, 40),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.new(0, 280, 1, 0),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamSemibold,
 		Text = row.value,
@@ -2951,22 +3136,9 @@ for rowIndex, row in ipairs(detailRows) do
 		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 3,
-		Parent = DetailsCard,
+		ZIndex = 4,
+		Parent = rowFrame,
 	})
-
-	if rowIndex < #detailRows then
-		new("Frame", {
-			Name = "Divider_" .. tostring(rowIndex),
-			Position = UDim2.fromOffset(18, rowY + 40),
-			Size = UDim2.new(1, -36, 0, 1),
-			BackgroundColor3 = BORDER_WHITE,
-			BackgroundTransparency = 0.93,
-			BorderSizePixel = 0,
-			ZIndex = 3,
-			Parent = DetailsCard,
-		})
-	end
 end
 
 new("TextLabel", {
