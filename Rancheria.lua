@@ -1066,33 +1066,27 @@ local function createToggle(scroll, nextOrder, opts)
 		new("UIStroke", { Color = BORDER_WHITE, Transparency = 0.94, Thickness = 1 }),
 	})
 
+	-- Interruptor tipo píldora: sin bola blanca, solo cambia de color
 	local switch = new("Frame", {
 		Name = "Switch",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -16, 0.5, 0),
-		Size = UDim2.fromOffset(40, 22),
+		Size = UDim2.fromOffset(44, 22),
 		BackgroundColor3 = enabled and NEON_COLOR or COLOR.tab,
-		BackgroundTransparency = enabled and 0.15 or 0.1,
+		BackgroundTransparency = enabled and 0.1 or 0.05,
 		BorderSizePixel = 0,
 		ZIndex = 3,
 		Parent = row,
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		new("UIStroke", { Color = BORDER_WHITE, Transparency = 0.86, Thickness = 1 }),
+		new("UIStroke", {
+			Color = enabled and NEON_COLOR or BORDER_WHITE,
+			Transparency = enabled and 0.25 or 0.86,
+			Thickness = 1,
+		}),
 	})
 
-	local knob = new("Frame", {
-		Name = "Knob",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = enabled and UDim2.new(1, -19, 0, 0) or UDim2.new(0, 3, 0, 0),
-		Size = UDim2.fromOffset(16, 16),
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		BorderSizePixel = 0,
-		ZIndex = 4,
-		Parent = switch,
-	}, {
-		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-	})
+	local switchStroke = switch:FindFirstChildOfClass("UIStroke")
 
 	new("TextLabel", {
 		Name = "Label",
@@ -1130,11 +1124,12 @@ local function createToggle(scroll, nextOrder, opts)
 		enabled = value == true
 		tween(switch, {
 			BackgroundColor3 = enabled and NEON_COLOR or COLOR.tab,
-			BackgroundTransparency = enabled and 0.15 or 0.1,
+			BackgroundTransparency = enabled and 0.1 or 0.05,
 		}, 0.16)
-		tween(knob, {
-			Position = enabled and UDim2.new(1, -19, 0, 0) or UDim2.new(0, 3, 0, 0),
-		}, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		tween(switchStroke, {
+			Color = enabled and NEON_COLOR or BORDER_WHITE,
+			Transparency = enabled and 0.25 or 0.86,
+		}, 0.16)
 		if fire and opts.callback then
 			opts.callback(enabled)
 		end

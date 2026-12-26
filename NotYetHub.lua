@@ -1,6 +1,13 @@
 --[[
-	Not Yet. Hub v5.7 — Interfaz renovada + panel Private para Owner
+	Not Yet. Hub v5.8 — Interfaz renovada + panel Private para Owner
 	============================================================
+	Novedades de v5.8:
+	  • La tarjeta de Rancheria en Scripts ahora ejecuta la versión con
+	    la interfaz de Not Yet. (sin keysystem y sin pestaña de Scripts)
+	    alojada en GitHub, a través de RancheriaLoader.lua: al pulsarla
+	    se descarga y abre la última Rancheria.lua del repositorio.
+	    Las funciones del script original se conservan en 7 pestañas
+	    (Inicio, Zonas, Movimiento, Cámara, Visuals, Jugadores y Skill).
 	Novedades de v5.7:
 	  • Keysystem de Junkie integrado al inicio del script (bloque original
 	    sin cambios): el hub espera a que la clave sea válida antes de
@@ -92,7 +99,7 @@ local LocalPlayer = Players.LocalPlayer
 -- ============================================================
 -- CONFIGURACIÓN GENERAL
 -- ============================================================
-local HUB_VERSION = "5.7"
+local HUB_VERSION = "5.8"
 local DISCORD_INVITE = "discord.gg/2xRzcdb9jS"
 local DISCORD_LINK = "https://" .. DISCORD_INVITE
 local DISCORD_ICON = "rbxassetid://140153179015797" -- icono de Discord
@@ -1425,7 +1432,7 @@ local scriptList = {
 	{ Name = "Arsenal (Updated)", ID = 286090429, URL = 'loadstring(game:HttpGet("https://loadstring.net/raw/yEROMjgrlo"))()' },
 	{ Name = "Bloxng", ID = 83784149502814, URL = 'loadstring(game:HttpGet("https://loadstring.net/raw/7OoC6hjCs5"))()' },
 	{ Name = "La Colonia", ID = 5023011856, URL = 'loadstring(game:HttpGet("https://loadstring.net/raw/5PQ3PHlAco"))()' },
-	{ Name = "Rancheria", ID = 17209126270, URL = 'loadstring(game:HttpGet("https://loadstring.net/raw/DiO5BETAAJ"))()' },
+	{ Name = "Rancheria", ID = 17209126270, URL = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/NotYetHubb/notyet-hub/main/RancheriaLoader.lua"))()' },
 	{ Name = "Ragdoll Prision", ID = 92528719214375, URL = 'loadstring(game:HttpGet("https://loadstring.net/raw/BdfNHL2eEi"))()' },
 }
 
