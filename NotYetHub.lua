@@ -81,7 +81,7 @@ local LocalPlayer = Players.LocalPlayer
 -- ============================================================
 -- CONFIGURACIÓN GENERAL
 -- ============================================================
-local HUB_VERSION = "6.7"
+local HUB_VERSION = "5.5"
 local DISCORD_INVITE = "discord.gg/2xRzcdb9jS"
 local DISCORD_LINK = "https://" .. DISCORD_INVITE
 local DISCORD_ICON = "rbxassetid://140153179015797" -- icono de Discord
@@ -1675,7 +1675,7 @@ local LogoContainer = new("Frame", {
 	Parent = Sidebar,
 })
 
--- Gatito giratorio libre (sin recuadro, borde ni fondo)
+-- Gatito giratorio redondo (sin recuadro, borde ni fondo)
 local LogoIcon = new("ImageLabel", {
 	Name = "LogoIcon",
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1685,6 +1685,9 @@ local LogoIcon = new("ImageLabel", {
 	Image = "rbxassetid://15771263443",
 	ZIndex = 4,
 	Parent = LogoContainer,
+}, {
+	-- Recorta la foto cuadrada del gatito en un círculo.
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }),
 })
 
 new("TextLabel", {
