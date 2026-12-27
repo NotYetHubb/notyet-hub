@@ -1,6 +1,13 @@
 --[[
-	Not Yet. Hub v5.8 — Interfaz renovada + panel Private para Owner
+	Not Yet. Hub v5.9 — Interfaz renovada + panel Private para Owner
 	============================================================
+	Novedades de v5.9:
+	  • Al ejecutar un script desde la pestaña Scripts, el hub se cierra
+	    y se elimina por completo (se destruye su interfaz, blur, nieve y
+	    cursor) para dejar el juego limpio.
+	  • La pestaña Info ya no muestra datos técnicos: ahora explica por
+	    qué Not Yet. es un buen script y lo que ofrece (interfaz, scripts,
+	    Private, actualización automática, rangos, keysystem y extras).
 	Novedades de v5.8:
 	  • La tarjeta de Rancheria en Scripts ahora ejecuta la versión con
 	    la interfaz de Not Yet. (sin keysystem y sin pestaña de Scripts)
@@ -99,7 +106,7 @@ local LocalPlayer = Players.LocalPlayer
 -- ============================================================
 -- CONFIGURACIÓN GENERAL
 -- ============================================================
-local HUB_VERSION = "5.8"
+local HUB_VERSION = "5.9"
 local DISCORD_INVITE = "discord.gg/2xRzcdb9jS"
 local DISCORD_LINK = "https://" .. DISCORD_INVITE
 local DISCORD_ICON = "rbxassetid://140153179015797" -- icono de Discord
@@ -2734,6 +2741,20 @@ for index, data in ipairs(scriptList) do
 		flashButton(Card, NEON_COLOR)
 		popClick(Card)
 		task.delay(0.05, function()
+			-- Al ejecutar un script se cierra y se elimina el hub por completo.
+			pcall(function()
+				if closeHub then
+					closeHub()
+				end
+			end)
+			task.delay(0.15, function()
+				pcall(function()
+					if ScreenGui and ScreenGui.Parent then
+						ScreenGui:Destroy()
+					end
+				end)
+			end)
+
 			local ok, err = pcall(function()
 				return loadstring(data.URL)()
 			end)
@@ -2812,9 +2833,9 @@ SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
 end)
 
 -- ==========================================
--- PÁGINA INFO (contenido del hub, detalles, logo de Discord + invitación)
+-- PÁGINA INFO (por qué Not Yet. es un buen script + Discord)
 -- ==========================================
-local InfoPage = createPage("InfoPage", "Info", "Información, contenido y enlaces del hub", "v" .. HUB_VERSION, 52)
+local InfoPage = createPage("InfoPage", "Info", "Not Yet. es un buen script: descubre por qué", "v" .. HUB_VERSION, 52)
 pages.info = InfoPage
 
 local DiscordButton = new("TextButton", {
@@ -2973,7 +2994,7 @@ DiscordButton.Activated:Connect(function()
 	end)
 end)
 
--- Contenido informativo con scroll
+-- Motivos por los que Not Yet. es un buen script (con scroll)
 local InfoScroll = new("ScrollingFrame", {
 	Name = "InfoScroll",
 	Position = UDim2.fromOffset(22, 166),
@@ -3022,7 +3043,7 @@ local function createInfoCard(name, layoutOrder)
 	})
 end
 
--- Tarjeta 1: qué contiene el hub
+-- Tarjeta única: por qué Not Yet. es un buen script
 local AboutCard = createInfoCard("AboutCard", 1)
 
 new("TextLabel", {
@@ -3031,7 +3052,7 @@ new("TextLabel", {
 	BackgroundTransparency = 1,
 	Size = UDim2.new(1, 0, 0, 18),
 	Font = Enum.Font.GothamBold,
-	Text = "¿Qué contiene Not Yet. Hub?",
+	Text = "¿Por qué Not Yet. es un buen script?",
 	TextColor3 = COLOR.text,
 	TextSize = 14,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -3039,33 +3060,54 @@ new("TextLabel", {
 	Parent = AboutCard,
 })
 
+new("TextLabel", {
+	Name = "AboutIntro",
+	LayoutOrder = 2,
+	BackgroundTransparency = 1,
+	Size = UDim2.new(1, 0, 0, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	Font = Enum.Font.Gotham,
+	Text = "Porque tiene todo lo que un buen hub necesita, en una sola interfaz y sin complicaciones:",
+	TextColor3 = COLOR.textSoft,
+	TextSize = 12,
+	TextWrapped = true,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+	ZIndex = 3,
+	Parent = AboutCard,
+})
+
 local aboutFeatures = {
 	{
-		title = "Interfaz",
-		text = "Hub arrastrable con blur, nieve animada, cursor personalizado, reloj de 12 horas, gatito giratorio y de fondo. Se abre y cierra con RightShift.",
+		title = "Interfaz renovada",
+		text = "Ventana arrastrable con blur, nieve animada, cursor personalizado, reloj de 12 horas, gatito giratorio y de fondo. Se abre y cierra con RightShift.",
 	},
 	{
-		title = "Scripts",
-		text = "Lista de scripts con buscador, icono real de cada juego, visitas totales y jugadores activos; se ejecutan con un clic.",
+		title = "Scripts a un clic",
+		text = "Tarjetas con buscador, icono real de cada juego, visitas totales y jugadores activos. Al ejecutar un script, el hub se cierra y se elimina solo.",
 	},
 	{
-		title = "Private (solo Owner)",
-		text = "Jugadores usando el hub en todos los juegos y servidores. Al pulsar a uno se abren sus comandos: Traer, Que se una a mí, Unirse a su servidor, Ir, Congelar/Descongelar, Matar, Cerrar hub y Kick.",
+		title = "Private para Owner",
+		text = "Lista en tiempo real de todos los jugadores que usan el hub, en cualquier juego o servidor, con comandos: Traer, Unirse, Ir, Congelar, Matar, Cerrar hub y Kick.",
 	},
 	{
-		title = "Rangos",
-		text = "Owner (pestaña Private y comandos) y Buyer (rango por defecto para el resto de usuarios).",
+		title = "Siempre al día",
+		text = "Actualización automática remota: cada vez que alguien lo ejecuta descarga la última versión disponible sin hacer nada.",
+	},
+	{
+		title = "Rangos y keysystem",
+		text = "Rangos Owner y Buyer bien diferenciados, con keysystem de Junkie integrado al inicio.",
 	},
 	{
 		title = "Extras",
-		text = "Detección del executor, Discord copiable, actualización automática remota y keysystem de Junkie.",
+		text = "Detección del executor, Discord copiable en un clic, todo en español, sin emojis y con gatito incluido.",
 	},
 }
 
 for featureIndex, feature in ipairs(aboutFeatures) do
 	new("TextLabel", {
 		Name = "Feature_" .. tostring(featureIndex),
-		LayoutOrder = featureIndex + 1,
+		LayoutOrder = featureIndex + 2,
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -3079,72 +3121,6 @@ for featureIndex, feature in ipairs(aboutFeatures) do
 		TextYAlignment = Enum.TextYAlignment.Top,
 		ZIndex = 3,
 		Parent = AboutCard,
-	})
-end
-
--- Tarjeta 2: detalles técnicos del hub
-local DetailsCard = createInfoCard("DetailsCard", 2)
-
-new("TextLabel", {
-	Name = "DetailsTitle",
-	LayoutOrder = 1,
-	BackgroundTransparency = 1,
-	Size = UDim2.new(1, 0, 0, 18),
-	Font = Enum.Font.GothamBold,
-	Text = "Detalles del hub",
-	TextColor3 = COLOR.text,
-	TextSize = 14,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	ZIndex = 3,
-	Parent = DetailsCard,
-})
-
-local detailRows = {
-	{ label = "Versión del hub", value = "v" .. HUB_VERSION },
-	{ label = "Executor", value = executorDisplay },
-	{ label = "Atajo del menú", value = "RightShift" },
-	{ label = "Scripts disponibles", value = tostring(#scriptList) },
-	{ label = "Actualización", value = AUTO_UPDATE_URL ~= "" and "Automática" or "Manual" },
-	{ label = "Keysystem", value = "Junkie" },
-}
-
-for rowIndex, row in ipairs(detailRows) do
-	local rowFrame = new("Frame", {
-		Name = "Row_" .. tostring(rowIndex),
-		LayoutOrder = rowIndex + 1,
-		Size = UDim2.new(1, 0, 0, 20),
-		BackgroundTransparency = 1,
-		ZIndex = 3,
-		Parent = DetailsCard,
-	})
-
-	new("TextLabel", {
-		Name = "Label",
-		BackgroundTransparency = 1,
-		Size = UDim2.new(0, 180, 1, 0),
-		Font = Enum.Font.Gotham,
-		Text = row.label,
-		TextColor3 = COLOR.textMuted,
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 4,
-		Parent = rowFrame,
-	})
-
-	new("TextLabel", {
-		Name = "Value",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 0),
-		Size = UDim2.new(0, 280, 1, 0),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamSemibold,
-		Text = row.value,
-		TextColor3 = COLOR.text,
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 4,
-		Parent = rowFrame,
 	})
 end
 
