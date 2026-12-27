@@ -3742,7 +3742,7 @@ local backdrop = new("TextButton", {
 	Name = "Backdrop",
 	Size = UDim2.fromScale(1, 1),
 	BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-	BackgroundTransparency = 0.45,
+	BackgroundTransparency = 0.88,
 	AutoButtonColor = false,
 	Text = "",
 	BorderSizePixel = 0,
@@ -3757,8 +3757,8 @@ local window = new("CanvasGroup", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(WINDOW_W, WINDOW_H),
-	BackgroundColor3 = Color3.fromRGB(16, 15, 24),
-	BackgroundTransparency = 0.04,
+	BackgroundColor3 = Color3.fromRGB(20, 18, 30),
+	BackgroundTransparency = 0.72,
 	BorderSizePixel = 0,
 	GroupTransparency = 0,
 	ClipsDescendants = true,
@@ -5044,7 +5044,7 @@ local function createModuleCard(m)
 		LayoutOrder = 1,
 		Size = UDim2.new(1, 0, 0, CARD_BASE),
 		BackgroundColor3 = COLOR.card,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.30,
 		BorderSizePixel = 0,
 		ZIndex = 2,
 		Parent = listFrame,
@@ -5151,7 +5151,7 @@ local function createModuleCard(m)
 		Position = UDim2.fromOffset(12, PANEL_TOP),
 		Size = UDim2.new(1, -24, 0, 0),
 		BackgroundColor3 = COLOR.panel,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = 0.20,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 		Visible = false,
@@ -5191,12 +5191,12 @@ local function createModuleCard(m)
 	end)
 	card.MouseEnter:Connect(function()
 		if m.ui and not m.enabled then
-			tween(card, { BackgroundColor3 = COLOR.cardHover, BackgroundTransparency = 0.02 }, 0.12)
+			tween(card, { BackgroundColor3 = COLOR.cardHover, BackgroundTransparency = 0.18 }, 0.12)
 		end
 	end)
 	card.MouseLeave:Connect(function()
 		if m.ui then
-			tween(card, { BackgroundColor3 = COLOR.card, BackgroundTransparency = 0.08 }, 0.12)
+			tween(card, { BackgroundColor3 = COLOR.card, BackgroundTransparency = 0.30 }, 0.12)
 		end
 	end)
 	refreshCard(m)
@@ -5761,18 +5761,18 @@ local function applyGuiState(open, instant)
 	if guiOpen then
 		if instant then
 			backdrop.Visible = true
-			backdrop.BackgroundTransparency = 0.42
+			backdrop.BackgroundTransparency = 0.88
 			window.Visible = true
 			window.GroupTransparency = 0
-			BlurEffect.Size = 16
+			BlurEffect.Size = 8
 		else
 			backdrop.Visible = true
 			backdrop.BackgroundTransparency = 1
-			tween(backdrop, { BackgroundTransparency = 0.42 }, 0.18)
+			tween(backdrop, { BackgroundTransparency = 0.88 }, 0.18)
 			window.Visible = true
 			window.GroupTransparency = 0.4
 			tween(window, { GroupTransparency = 0 }, 0.18)
-			tween(BlurEffect, { Size = 16 }, 0.2)
+			tween(BlurEffect, { Size = 8 }, 0.2)
 		end
 	else
 		cancelListening()
