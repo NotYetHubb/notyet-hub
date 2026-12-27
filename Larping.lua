@@ -3758,7 +3758,7 @@ local window = new("CanvasGroup", {
 	Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(WINDOW_W, WINDOW_H),
 	BackgroundColor3 = Color3.fromRGB(20, 18, 30),
-	BackgroundTransparency = 0.72,
+	BackgroundTransparency = 0.85,
 	BorderSizePixel = 0,
 	GroupTransparency = 0,
 	ClipsDescendants = true,
@@ -5761,18 +5761,18 @@ local function applyGuiState(open, instant)
 	if guiOpen then
 		if instant then
 			backdrop.Visible = true
-			backdrop.BackgroundTransparency = 0.88
+			backdrop.BackgroundTransparency = 0.95
 			window.Visible = true
 			window.GroupTransparency = 0
-			BlurEffect.Size = 8
+			BlurEffect.Size = 4
 		else
 			backdrop.Visible = true
 			backdrop.BackgroundTransparency = 1
-			tween(backdrop, { BackgroundTransparency = 0.88 }, 0.18)
+			tween(backdrop, { BackgroundTransparency = 0.95 }, 0.18)
 			window.Visible = true
 			window.GroupTransparency = 0.4
 			tween(window, { GroupTransparency = 0 }, 0.18)
-			tween(BlurEffect, { Size = 8 }, 0.2)
+			tween(BlurEffect, { Size = 4 }, 0.2)
 		end
 	else
 		cancelListening()
