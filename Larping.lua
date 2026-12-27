@@ -1,8 +1,10 @@
 --[[
-	Larping v1.0 — Cliente universal para Roblox inspirado en LarpClient
+	Larping v1.1 — Cliente universal para Roblox inspirado en LarpClient
 	====================================================================
 	Interfaz estilo ClickGUI (glass oscuro + acento violeta), buscador,
 	categorías, switches, sliders, dropdowns, colores, keybinds y config.
+	La ventana se puede arrastrar desde la barra superior, el logo gira y
+	el cursor es una estrella de seis puntas (Magen David) giratoria.
 
 	Atajos:
 	  • RightShift  abre / cierra el menú.
@@ -11,9 +13,10 @@
 
 	Módulos incluidos:
 	  Combate:    Hitbox Expander, Aura, Aim Assist, Auto Clicker.
-	  Movimiento: Fly, Speed, Infinite Jump, Noclip, Bunny Hop, Air Stuck.
+	  Movimiento: Fly, Speed, Infinite Jump, Noclip, Bunny Hop, Air Stuck,
+	              Spin, Jump Effects.
 	  Visuals:    Fullbright, Chams, Tracers, Nametags, Crosshair,
-	              Camera FOV, Partículas ambientales, Sky Effects.
+	              Camera FOV, Partículas ambientales, Lluvia, Sky Effects.
 	  Jugador:    Trail, Halo, Mascota.
 	  Extras:     Watermark (HUD), Anti AFK.
 	  Config:     Guardar / cargar / restablecer + Rejoin, Server Hop y
@@ -45,7 +48,7 @@ if type(getgenv) == "function" then
 	end
 end
 
-local VERSION = "1.0"
+local VERSION = "1.1"
 local CONFIG_PATH = "Larping/config.json"
 local CONFIG_FOLDER = "Larping"
 
@@ -1214,6 +1217,211 @@ do
 	end
 end
 
+do
+	-- Spin (gira el personaje)
+	local m = addModule({
+		name = "Spin",
+		category = "Movimiento",
+		desc = "Gira tu personaje a toda velocidad (estilo SpinBot)",
+		settings = {
+			{ id = "speed", type = "slider", label = "Velocidad", min = 90, max = 1440, step = 90, default = 540, suffix = "°/s" },
+		},
+	})
+
+	function m:onEnable()
+		m.angle = 0
+		bind(m, RunService.RenderStepped, function(dt)
+			if not m.enabled or guiOpen then
+				return
+			end
+			local char = getCharacter()
+			local hum = getHumanoid(char)
+			local root = getRoot(char)
+			if not hum or hum.Health <= 0 or not root then
+				return
+			end
+			m.angle = (m.angle or 0) + dt * math.rad(m.values.speed)
+			root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, m.angle, 0)
+		end)
+	end
+	function m:onDisable()
+		m.angle = 0
+	end
+end
+
+do
+	-- Jump Effects (partículas y anillo al saltar)
+	local m = addModule({
+		name = "Jump Effects",
+		category = "Movimiento",
+		desc = "Explosión de partículas y anillo al saltar o caer",
+		settings = {
+			{ id = "style", type = "dropdown", label = "Estilo", options = { "Anillo", "Chispas", "Fuego", "Estrellas", "Confeti" }, default = 1 },
+			{ id = "color", type = "color", label = "Color", default = 1 },
+			{ id = "power", type = "slider", label = "Cantidad", min = 10, max = 40, step = 2, default = 22 },
+			{ id = "size", type = "slider", label = "Tamaño", min = 0.5, max = 2, step = 0.1, default = 1, suffix = "x" },
+		},
+	})
+
+	local function spawnBurst(hm)
+		local root = getRoot()
+		if not root then
+			return
+		end
+		local feet = root.Position - Vector3.new(0, 2.6, 0)
+		local style = hm.values.style
+		local power = hm.values.power or 22
+		local scale = hm.values.size or 1
+		local color = colorOf(hm, "color")
+
+		local holder = Instance.new("Part")
+		holder.Name = "LarpingJumpBurst"
+		holder.Size = Vector3.new(1, 1, 1)
+		holder.Transparency = 1
+		holder.Anchored = true
+		holder.CanCollide = false
+		holder.CanQuery = false
+		holder.CanTouch = false
+		holder.CastShadow = false
+		holder.CFrame = CFrame.new(feet)
+		holder.Parent = workspace
+
+		if style == 1 then
+			local disc = Instance.new("Part")
+			disc.Name = "LarpingJumpRing"
+			disc.Shape = Enum.PartType.Cylinder
+			disc.Size = Vector3.new(0.12, 0.6, 0.6)
+			disc.Material = Enum.Material.Neon
+			disc.Color = color
+			disc.Transparency = 0.1
+			disc.Anchored = true
+			disc.CanCollide = false
+			disc.CanQuery = false
+			disc.CanTouch = false
+			disc.CastShadow = false
+			disc.CFrame = CFrame.new(feet + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			disc.Parent = workspace
+			local endDiameter = 9 * scale
+			tween(disc, {
+				Size = Vector3.new(0.05, endDiameter, endDiameter),
+				Transparency = 1,
+			}, 0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			task.delay(0.55, function()
+				if disc and disc.Parent then
+					disc:Destroy()
+				end
+			end)
+		end
+
+		local texture = "rbxasset://textures/particles/sparkles_main.dds"
+		local colorSeq = nil
+		local sizeMin, sizeMax = 0.12, 0.28
+		local speedMin, speedMax = 14, 28
+		local lifeMin, lifeMax = 0.35, 0.65
+		local accel = Vector3.new(0, -22, 0)
+		local light = 0.9
+		local rotSpeed = 90
+		if style == 1 then
+			sizeMin, sizeMax = 0.1, 0.24
+			speedMin, speedMax = 6, 14
+			lifeMin, lifeMax = 0.3, 0.5
+		elseif style == 3 then
+			texture = "rbxasset://textures/particles/fire_main.dds"
+			sizeMin, sizeMax = 0.3, 0.7
+			speedMin, speedMax = 8, 20
+			lifeMin, lifeMax = 0.35, 0.7
+			accel = Vector3.new(0, 10, 0)
+			light = 1
+		elseif style == 4 then
+			sizeMin, sizeMax = 0.15, 0.35
+			speedMin, speedMax = 8, 18
+			lifeMin, lifeMax = 0.6, 1.0
+			accel = Vector3.new(0, -8, 0)
+		elseif style == 5 then
+			speedMin, speedMax = 15, 30
+			lifeMin, lifeMax = 0.7, 1.2
+			accel = Vector3.new(0, -28, 0)
+			light = 0.5
+			rotSpeed = 300
+			colorSeq = {
+				ColorSequenceKeypoint.new(0, ACCENT),
+				ColorSequenceKeypoint.new(0.25, Color3.fromRGB(250, 204, 21)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(34, 211, 238)),
+				ColorSequenceKeypoint.new(0.75, Color3.fromRGB(236, 72, 153)),
+				ColorSequenceKeypoint.new(1, ACCENT),
+			}
+		end
+
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Name = "LarpingJumpParticles"
+		emitter.Rate = 0
+		emitter.Texture = texture
+		if colorSeq then
+			emitter.Color = ColorSequence.new(colorSeq)
+		else
+			emitter.Color = ColorSequence.new(color)
+		end
+		emitter.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, sizeMin * scale),
+			NumberSequenceKeypoint.new(1, sizeMax * scale),
+		})
+		emitter.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.05),
+			NumberSequenceKeypoint.new(0.7, 0.35),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		emitter.Speed = NumberRange.new(speedMin * scale, speedMax * scale)
+		emitter.Lifetime = NumberRange.new(lifeMin, lifeMax)
+		emitter.SpreadAngle = Vector2.new(180, 180)
+		emitter.Acceleration = accel
+		emitter.Rotation = NumberRange.new(0, 360)
+		emitter.RotSpeed = NumberRange.new(-rotSpeed, rotSpeed)
+		emitter.LightEmission = light
+		emitter.Parent = holder
+
+		local emitCount = math.floor(power * 1.6)
+		if style == 1 then
+			emitCount = math.floor(power)
+		end
+		emitter:Emit(emitCount)
+
+		task.delay(1.5, function()
+			if holder and holder.Parent then
+				holder:Destroy()
+			end
+		end)
+	end
+
+	function m:onEnable()
+		m.wasGrounded = nil
+		eachCharacter(m, function()
+			m.wasGrounded = nil
+		end)
+		bind(m, RunService.Heartbeat, function()
+			if not m.enabled or guiOpen then
+				return
+			end
+			local hum = getHumanoid()
+			if not hum or hum.Health <= 0 then
+				m.wasGrounded = nil
+				return
+			end
+			local grounded = hum.FloorMaterial ~= Enum.Material.Air
+			if m.wasGrounded == nil then
+				m.wasGrounded = grounded
+			elseif grounded then
+				m.wasGrounded = true
+			elseif m.wasGrounded then
+				m.wasGrounded = false
+				spawnBurst(m)
+			end
+		end)
+	end
+	function m:onDisable()
+		m.wasGrounded = nil
+	end
+end
+
 -- ============================================================
 -- PADRE DE INTERFAZ PARA OVERLAYS (gethui / CoreGui / PlayerGui)
 -- ============================================================
@@ -2083,6 +2291,157 @@ do
 	end
 end
 
+do
+	-- Lluvia / tormenta
+	local m = addModule({
+		name = "Lluvia",
+		category = "Visuals",
+		desc = "Hace llover alrededor de la cámara con relámpagos opcionales",
+		settings = {
+			{ id = "intensity", type = "slider", label = "Intensidad", min = 30, max = 400, step = 10, default = 140 },
+			{ id = "speed", type = "slider", label = "Velocidad de caída", min = 40, max = 180, step = 10, default = 90, suffix = " studs/s" },
+			{ id = "color", type = "color", label = "Color", default = 9 },
+			{ id = "storm", type = "toggle", label = "Relámpagos", default = false },
+		},
+	})
+
+	local RAIN_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
+
+	local function applyRain(hm)
+		if not hm.emitter then
+			return
+		end
+		local color = colorOf(hm, "color")
+		local speed = hm.values.speed or 90
+		hm.emitter.Rate = hm.values.intensity or 140
+		hm.emitter.Speed = NumberRange.new(speed * 0.85, speed * 1.15)
+		hm.emitter.Color = ColorSequence.new(color)
+	end
+
+	local function clearRain(hm)
+		if hm.part then
+			pcall(function()
+				hm.part:Destroy()
+			end)
+		end
+		if hm.gui then
+			pcall(function()
+				hm.gui:Destroy()
+			end)
+		end
+		hm.part = nil
+		hm.emitter = nil
+		hm.gui = nil
+		hm.flash = nil
+	end
+
+	local function triggerLightning(hm)
+		if not hm.flash or not hm.flash.Parent then
+			return
+		end
+		hm.flash.BackgroundTransparency = 0.45
+		hm.flash.Visible = true
+		local token = (hm.flashToken or 0) + 1
+		hm.flashToken = token
+		tween(hm.flash, { BackgroundTransparency = 1 }, 0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		task.delay(0.38, function()
+			if hm.flashToken == token and hm.flash and hm.flash.Parent then
+				hm.flash.Visible = false
+			end
+		end)
+	end
+
+	function m:onEnable()
+		clearRain(m)
+		local camera = getCamera()
+		local part = Instance.new("Part")
+		part.Name = "LarpingRainEmitter"
+		part.Size = Vector3.new(80, 1, 80)
+		part.Transparency = 1
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.CFrame = camera and (camera.CFrame + Vector3.new(0, 34, 0)) or CFrame.new(0, 40, 0)
+		part.Parent = workspace
+
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Name = "LarpingRain"
+		emitter.Texture = RAIN_TEXTURE
+		emitter.Rate = 140
+		emitter.Lifetime = NumberRange.new(0.55, 0.75)
+		emitter.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.07),
+			NumberSequenceKeypoint.new(0.5, 0.1),
+			NumberSequenceKeypoint.new(1, 0.05),
+		})
+		emitter.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.1),
+			NumberSequenceKeypoint.new(0.8, 0.35),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		emitter.Speed = NumberRange.new(76, 104)
+		emitter.SpreadAngle = Vector2.new(3, 3)
+		emitter.EmissionDirection = Enum.NormalId.Bottom
+		emitter.Acceleration = Vector3.new(0, -120, 0)
+		emitter.Rotation = NumberRange.new(0, 360)
+		emitter.LightEmission = 0.35
+		emitter.Parent = part
+
+		local gui = new("ScreenGui", {
+			Name = "LarpingRainFlash",
+			ResetOnSpawn = false,
+			IgnoreGuiInset = true,
+			DisplayOrder = 999995,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+			Parent = getGuiParent(),
+		})
+		local flash = new("Frame", {
+			Name = "Flash",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromRGB(235, 242, 255),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Visible = false,
+			Parent = gui,
+		})
+
+		m.part = part
+		m.emitter = emitter
+		m.gui = gui
+		m.flash = flash
+		m.flashToken = 0
+		m.nextFlash = os.clock() + math.random(30, 70) / 10
+		applyRain(m)
+
+		bind(m, RunService.RenderStepped, function(dt)
+			if not m.enabled or not m.part then
+				return
+			end
+			local cam = getCamera()
+			if cam then
+				m.part.CFrame = cam.CFrame + Vector3.new(0, 34, 0)
+			end
+			if m.values.storm then
+				local now = os.clock()
+				if now >= (m.nextFlash or 0) then
+					m.nextFlash = now + math.random(35, 90) / 10
+					triggerLightning(m)
+				end
+			end
+		end)
+	end
+	function m:onChange()
+		if m.enabled then
+			applyRain(m)
+		end
+	end
+	function m:onDisable()
+		clearRain(m)
+	end
+end
+
 -- ============================================================
 -- MÓDULOS: JUGADOR (COSMÉTICOS DEL LADO DEL CLIENTE)
 -- ============================================================
@@ -2728,8 +3087,9 @@ local logo = new("Frame", {
 	ZIndex = 3,
 	Parent = header,
 })
+local logoRays = {}
 for rayIndex = 0, 2 do
-	new("Frame", {
+	logoRays[rayIndex + 1] = new("Frame", {
 		Name = "Ray" .. tostring(rayIndex),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -2803,7 +3163,7 @@ searchBox.FocusLost:Connect(function()
 end)
 
 -- Chip de atajo
-new("Frame", {
+local keyHint = new("Frame", {
 	Name = "KeyHint",
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -54, 0, 31),
@@ -4152,6 +4512,8 @@ configInfo.addInfo("Versión", "Larping v" .. VERSION, ACCENT)
 configInfo.addInfo("Executor", executorName, COLOR.textSoft)
 configInfo.addInfo("Módulos", tostring(#Modules) .. " en " .. tostring(#CATEGORY_ORDER) .. " categorías", COLOR.textSoft)
 configInfo.addInfo("Menú", "RightShift", COLOR.textSoft)
+configInfo.addInfo("Ventana", "Arrastra desde la barra superior", COLOR.textSoft)
+configInfo.addInfo("Cursor", "Estrella de 6 puntas giratoria", ACCENT)
 if hasWriteFile then
 	configInfo.addInfo("Configuración", CONFIG_PATH, COLOR.textSoft)
 else
@@ -4236,6 +4598,97 @@ selectCategory = function(catName)
 end
 
 -- ============================================================
+-- CURSOR: ESTRELLA DE SEIS PUNTAS (MAGEN DAVID) GIRATORIA
+-- ============================================================
+local CURSOR_RADIUS = 11
+local CURSOR_THICK = 2.2
+local CURSOR_EDGE = CURSOR_RADIUS * math.sqrt(3)
+
+local cursorGui = new("ScreenGui", {
+	Name = "LarpingCursor",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 1000000,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Enabled = false,
+	Parent = uiParent,
+})
+
+local cursorRoot = new("Frame", {
+	Name = "Cursor",
+	AnchorPoint = Vector2.new(0, 0),
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.fromOffset(0, 0),
+	BackgroundTransparency = 1,
+	ZIndex = 2,
+	Parent = cursorGui,
+})
+
+local cursorStars = {}
+local cursorIndex = 0
+for triangle = 0, 1 do
+	local startAngle = math.rad(-90 + triangle * 60)
+	for edge = 0, 2 do
+		local a1 = startAngle + edge * (math.pi * 2 / 3)
+		local a2 = a1 + (math.pi * 2 / 3)
+		local x1, y1 = math.cos(a1) * CURSOR_RADIUS, math.sin(a1) * CURSOR_RADIUS
+		local x2, y2 = math.cos(a2) * CURSOR_RADIUS, math.sin(a2) * CURSOR_RADIUS
+		local midX, midY = (x1 + x2) * 0.5, (y1 + y2) * 0.5
+		local edgeAngle = math.deg(math.atan2(y2 - y1, x2 - x1))
+		cursorIndex = cursorIndex + 1
+		cursorStars[cursorIndex] = {
+			bar = new("Frame", {
+				Name = "StarEdge" .. tostring(cursorIndex),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(midX, midY),
+				Size = UDim2.fromOffset(CURSOR_EDGE, CURSOR_THICK),
+				Rotation = edgeAngle,
+				BackgroundColor3 = Color3.fromRGB(248, 250, 255),
+				BorderSizePixel = 0,
+				ZIndex = 3,
+				Parent = cursorRoot,
+			}, {
+				new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			}),
+			baseRotation = edgeAngle,
+		}
+	end
+end
+new("Frame", {
+	Name = "Core",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.fromOffset(5, 5),
+	Rotation = 45,
+	BackgroundColor3 = ACCENT,
+	BorderSizePixel = 0,
+	ZIndex = 4,
+	Parent = cursorRoot,
+}, {
+	new("UICorner", { CornerRadius = UDim.new(0, 1) }),
+})
+
+local cursorAngle = 0
+local logoAngle = 0
+local cursorHiddenByUs = false
+local dragState = { active = false }
+
+local function isPointInside(guiObject, position)
+	if not guiObject then
+		return false
+	end
+	local absPos = guiObject.AbsolutePosition
+	local absSize = guiObject.AbsoluteSize
+	if not absPos or not absSize then
+		return false
+	end
+	return position.X >= absPos.X
+		and position.X <= absPos.X + absSize.X
+		and position.Y >= absPos.Y
+		and position.Y <= absPos.Y + absSize.Y
+end
+
+-- ============================================================
 -- ABRIR / CERRAR MENÚ, CURSOR Y BLUR
 -- ============================================================
 local windowToken = 0
@@ -4244,6 +4697,9 @@ local function applyGuiState(open, instant)
 	windowToken = windowToken + 1
 	local token = windowToken
 	guiOpen = open == true
+	if not guiOpen then
+		dragState.active = false
+	end
 
 	if guiOpen then
 		if instant then
@@ -4282,6 +4738,7 @@ local function applyGuiState(open, instant)
 		end
 	end
 
+	cursorGui.Enabled = guiOpen
 	local cross = ModuleByName["Crosshair"]
 	if cross and cross.gui then
 		cross.gui.Visible = not guiOpen
@@ -4324,11 +4781,96 @@ end)
 
 REFRESH_CURSOR = function()
 	local cross = ModuleByName["Crosshair"]
-	local shouldHide = (cross ~= nil and cross.enabled == true and not guiOpen)
+	local shouldHide = guiOpen or (cross ~= nil and cross.enabled == true and not guiOpen)
 	pcall(function()
 		UserInputService.MouseIconEnabled = not shouldHide
 	end)
+	cursorHiddenByUs = shouldHide
 end
+
+-- Bucle del cursor giratorio y del logo animado
+local cursorConn = RunService.RenderStepped:Connect(function(dt)
+	local cross = ModuleByName["Crosshair"]
+	local hide = guiOpen or (cross ~= nil and cross.enabled == true and not guiOpen)
+	if hide then
+		if UserInputService.MouseIconEnabled then
+			pcall(function()
+				UserInputService.MouseIconEnabled = false
+			end)
+		end
+		cursorHiddenByUs = true
+	elseif cursorHiddenByUs then
+		pcall(function()
+			UserInputService.MouseIconEnabled = true
+		end)
+		cursorHiddenByUs = false
+	end
+	if not guiOpen then
+		return
+	end
+	local mousePos = Vector2.new(0, 0)
+	pcall(function()
+		mousePos = UserInputService:GetMouseLocation()
+	end)
+	cursorRoot.Position = UDim2.fromOffset(mousePos.X, mousePos.Y)
+	cursorAngle = (cursorAngle + dt * 150) % 360
+	for _, entry in ipairs(cursorStars) do
+		entry.bar.Rotation = entry.baseRotation + cursorAngle
+	end
+	logoAngle = (logoAngle + dt * 40) % 360
+	for i = 1, #logoRays do
+		logoRays[i].Rotation = (i - 1) * 60 + logoAngle
+	end
+end)
+
+-- Arrastrar la ventana desde la barra superior (ratón y táctil)
+header.Active = true
+local dragConnBegin = header.InputBegan:Connect(function(input)
+	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+		return
+	end
+	if not guiOpen or dragState.active then
+		return
+	end
+	if UserInputService:GetFocusedTextBox() then
+		return
+	end
+	if isPointInside(searchBox, input.Position) or isPointInside(closeButton, input.Position) or isPointInside(keyHint, input.Position) then
+		return
+	end
+	dragState.active = true
+	dragState.startMouse = input.Position
+	dragState.startTopLeft = window.AbsolutePosition
+	dragState.size = window.AbsoluteSize
+end)
+
+local dragConnChange = UserInputService.InputChanged:Connect(function(input)
+	if not dragState.active then
+		return
+	end
+	if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+		return
+	end
+	local delta = input.Position - dragState.startMouse
+	local cam = getCamera()
+	local vp = cam and cam.ViewportSize or Vector2.new(1920, 1080)
+	local size = dragState.size or Vector2.new(880, 560)
+	local topLeft = dragState.startTopLeft or Vector2.new(0, 0)
+	local maxX = math.max(0, vp.X - size.X)
+	local maxY = math.max(0, vp.Y - size.Y)
+	local x = clampNumber(topLeft.X + delta.X, 0, maxX)
+	local y = clampNumber(topLeft.Y + delta.Y, 0, maxY)
+	window.Position = UDim2.fromOffset(x + size.X * 0.5, y + size.Y * 0.5)
+end)
+
+local dragConnEnd = UserInputService.InputEnded:Connect(function(input)
+	if not dragState.active then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragState.active = false
+	end
+end)
 
 local inputConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	local keyCode = input.KeyCode
@@ -4416,6 +4958,33 @@ local function unloadLarping()
 		end)
 		searchConn = nil
 	end
+	if cursorConn then
+		pcall(function()
+			cursorConn:Disconnect()
+		end)
+		cursorConn = nil
+	end
+	if dragConnBegin then
+		pcall(function()
+			dragConnBegin:Disconnect()
+		end)
+		dragConnBegin = nil
+	end
+	if dragConnChange then
+		pcall(function()
+			dragConnChange:Disconnect()
+		end)
+		dragConnChange = nil
+	end
+	if dragConnEnd then
+		pcall(function()
+			dragConnEnd:Disconnect()
+		end)
+		dragConnEnd = nil
+	end
+	pcall(function()
+		cursorGui:Destroy()
+	end)
 	pcall(function()
 		gui:Destroy()
 	end)
@@ -4428,6 +4997,7 @@ local function unloadLarping()
 	pcall(function()
 		UserInputService.MouseIconEnabled = true
 	end)
+	cursorHiddenByUs = false
 	REFRESH_CURSOR = function() end
 	if type(getgenv) == "function" then
 		getgenv().Larping = nil

@@ -1,5 +1,5 @@
 --[[
-	LarpingLoader — cargador de Larping v1.0
+	LarpingLoader — cargador de Larping v1.1
 	Uso en tu executor:
 	  loadstring(game:HttpGet("https://raw.githubusercontent.com/NotYetHubb/notyet-hub/main/LarpingLoader.lua"))()
 ]]
