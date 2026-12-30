@@ -5,8 +5,24 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local CoreGui = game:GetService("CoreGui")
 
+local function getCoreGui()
+	local ok, coreGui = pcall(function()
+		return game:GetService("CoreGui")
+	end)
+	if ok and coreGui then
+		return coreGui
+	end
+	-- Fallback: PlayerGui
+	local Players = game:GetService("Players")
+	local lplr = Players.LocalPlayer
+	if lplr and lplr:IsA("Player") then
+		return lplr:WaitForChild("PlayerGui")
+	end
+	return nil
+end
+
+local CoreGui = getCoreGui()
 local localPlayer = Players.LocalPlayer
 
 -- ===== ESP SETTINGS =====
@@ -32,7 +48,19 @@ ESPFrame.Position = UDim2.new(0.5, -150, 0.5, -200)
 ESPFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 ESPFrame.BackgroundTransparency = 0.5
 ESPFrame.BorderSizePixel = 0
-ESPFrame.Parent = CoreGui
+
+-- Try CoreGui first, then PlayerGui fallback
+local success = pcall(function()
+	ESPFrame.Parent = CoreGui
+end)
+if not success then
+	-- Fallback to PlayerGui if CoreGui fails
+	local playerGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+	if playerGui then
+		ESPFrame.Parent = playerGui
+	end
+end
+
 ESPFrame.Visible = true -- Ya no necesitas presionar nada, aparece directo
 
 -- Title
@@ -161,7 +189,7 @@ local function removeESP(player)
     if o then
         pcall(function() o.box:Remove() end)
         pcall(function() o.name:Remove() end)
-        pcall(function() o.tracer:Remove() end)
+        pcal(function() o.tracer:Remove() end)
         espObjects[player] = nil
     end
 end
