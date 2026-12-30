@@ -4,8 +4,12 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
 local localPlayer = Players.LocalPlayer
 
+-- ===== ESP SETTINGS =====
 local ESP = {
     Enabled = true,
     Box = true,
@@ -20,23 +24,129 @@ local ESP = {
     MaxDistance = 1000,
 }
 
-local Beta = loadstring(game:HttpGet("https://pastefy.app/KPMAsWwO/raw"))():init("Alexx/Beta", { title = "Eastern War ESP", config_name = "EasternWarESP", width = 420, height = 360, resizable = false })
-Beta:set_version("buyer")
+-- ===== UI (Simple interface) =====
+local ESPFrame = Instance.new("Frame")
+ESPFrame.Name = "EasternWarESP"
+ESPFrame.Size = UDim2.new(0, 300, 0, 400)
+ESPFrame.Position = UDim2.new(0.5, -150, 0.5, -200)
+ESPFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+ESPFrame.BackgroundTransparency = 0.5
+ESPFrame.BorderSizePixel = 0
+ESPFrame.Parent = CoreGui
+ESPFrame.Visible = false
 
-local uiStroke = Beta.__window.main:FindFirstChildOfClass("UIStroke")
-if uiStroke then uiStroke.Color = Color3.fromRGB(255, 50, 50) end
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Text = "Eastern War ESP"
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.Position = UDim2.new(0, 0, 0, 0)
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 14
+Title.BackgroundTransparency = 1
+Title.Parent = ESPFrame
 
-local espTab = Beta:Tab({ Title = "ESP", Icon = "rbxassetid://10734950326" })
+-- Content
+local Content = Instance.new("ScrollingFrame")
+Content.Size = UDim2.new(1, 0, 1, -30)
+Content.Position = UDim2.new(0, 0, 30, 0)
+Content.BackgroundTransparency = 1
+Content.Parent = ESPFrame
 
-espTab:Toggle({ Title = "ESP Enabled", Flag = "EspEnabled", Value = ESP.Enabled, Callback = function(v) ESP.Enabled = v end })
-espTab:Toggle({ Title = "Boxes", Flag = "EspBoxes", Value = ESP.Box, Callback = function(v) ESP.Box = v end })
-espTab:Toggle({ Title = "Names", Flag = "EspNames", Value = ESP.Name, Callback = function(v) ESP.Name = v end })
-espTab:Toggle({ Title = "Distance", Flag = "EspDistance", Value = ESP.Distance, Callback = function(v) ESP.Distance = v end })
-espTab:Toggle({ Title = "Health", Flag = "EspHealth", Value = ESP.Health, Callback = function(v) ESP.Health = v end })
-espTab:Toggle({ Title = "Team Check", Flag = "EspTeamCheck", Value = ESP.TeamCheck, Callback = function(v) ESP.TeamCheck = v end })
-espTab:Toggle({ Title = "Tracers", Flag = "EspTracers", Value = ESP.Tracers, Callback = function(v) ESP.Tracers = v end })
-espTab:Slider({ Title = "Max Distance", Flag = "EspMaxDist", Value = ESP.MaxDistance, Min = 100, Max = 5000, Step = 50, Callback = function(v) ESP.MaxDistance = v end })
+-- Toggle buttons
+local function createToggle(title, flag, callback)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, 0, 0, 30)
+    frame.BackgroundTransparency = 1
+    frame.Parent = Content
+    
+    local label = Instance.new("TextLabel")
+    label.Text = title
+    label.Size = UDim2.new(0.7, 0, 1, 0)
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 12
+    label.BackgroundTransparency = 1
+    label.Parent = frame
+    
+    local toggle = Instance.new("TextButton")
+    toggle.Text = "OFF"
+    toggle.Size = UDim2.new(0.3, 0, 1, 0)
+    toggle.Position = UDim2.new(0.7, 0, 0, 0)
+    toggle.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+    toggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    toggle.Font = Enum.Font.Gotham
+    toggle.TextSize = 10
+    toggle.Parent = frame
+    
+    toggle.MouseButton1Click:Connect(function()
+        flag = not flag
+        toggle.Text = flag and "ON" or "OFF"
+        toggle.BackgroundColor3 = flag and Color3.fromRGB(100, 255, 100) or Color3.fromRGB(100, 100, 100)
+        if callback then callback(flag) end
+    end)
+    
+    return frame
+end
 
+-- Create toggles
+createToggle("ESP Enabled", ESP.Enabled, function(v) ESP.Enabled = v end)
+createToggle("Boxes", ESP.Box, function(v) ESP.Box = v end)
+createToggle("Names", ESP.Name, function(v) ESP.Name = v end)
+createToggle("Distance", ESP.Distance, function(v) ESP.Distance = v end)
+createToggle("Health", ESP.Health, function(v) ESP.Health = v end)
+createToggle("Team Check", ESP.TeamCheck, function(v) ESP.TeamCheck = v end)
+createToggle("Tracers", ESP.Tracers, function(v) ESP.Tracers = v end)
+
+-- Slider
+local SliderFrame = Instance.new("Frame")
+SliderFrame.Size = UDim2.new(1, 0, 0, 50)
+SliderFrame.BackgroundTransparency = 1
+SliderFrame.Parent = Content
+
+local SliderLabel = Instance.new("TextLabel")
+SliderLabel.Text = "Max Distance: " .. ESP.MaxDistance
+SliderLabel.Size = UDim2.new(1, 0, 0, 20)
+SliderLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+SliderLabel.Font = Enum.Font.Gotham
+SliderLabel.TextSize = 12
+SliderLabel.BackgroundTransparency = 1
+SliderLabel.Parent = SliderFrame
+
+local Slider = Instance.new("TextButton")
+Slider.Text = "→"
+Slider.Size = UDim2.new(1, 0, 0, 30)
+Slider.Position = UDim2.new(0, 0, 20, 0)
+Slider.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+Slider.TextColor3 = Color3.fromRGB(255, 255, 255)
+Slider.Font = Enum.Font.Gotham
+Slider.TextSize = 14
+Slider.Parent = SliderFrame
+
+Slider.MouseButton1Click:Connect(function()
+    local newDist = ESP.MaxDistance + 100
+    if newDist > 5000 then newDist = 100 end
+    ESP.MaxDistance = newDist
+    SliderLabel.Text = "Max Distance: " .. ESP.MaxDistance
+end)
+
+-- Open/Close button
+local OpenButton = Instance.new("TextButton")
+OpenButton.Text = "ESP"
+OpenButton.Size = UDim2.new(0, 80, 0, 30)
+OpenButton.Position = UDim2.new(0.8, 0, 0.8, 0)
+OpenButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+OpenButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+OpenButton.Font = Enum.Font.GothamBlack
+OpenButton.TextSize = 12
+OpenButton.Parent = CoreGui
+
+OpenButton.MouseButton1Click:Connect(function()
+    ESPFrame.Visible = not ESPFrame.Visible
+    OpenButton.Text = ESPFrame.Visible and "CLOSE" or "ESP"
+end)
+
+-- ===== ESP RENDER =====
 local espObjects = {}
 
 local function createESP(player)
