@@ -275,7 +275,10 @@ for i, tabName in ipairs(tabNames) do
 	})
 	tabContents[tabName] = content
 
-	-- ===== FÁBRICA DE TOGGLE (pestana ESP) =====
+	yPos = yPos + 42
+end
+
+-- ===== FÁBRICA DE TOGGLE (pestana ESP) =====
 local function createToggle(title, key, parent)
 	local row = new("Frame", {
 		Size = UDim2.new(1, 0, 0, 36),
@@ -513,6 +516,12 @@ end)
 TitleBar.InputChanged:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseMovement then
 		dragInput = input
+	end
+end)
+
+TitleBar.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
 	end
 end)
 
