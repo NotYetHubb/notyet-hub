@@ -1,10 +1,12 @@
--- Eastern War ESP Hub vFinal5 — Tabs estilo NotYet Hub
+-- Eastern War ESP Hub vFinal5 — Tabs estilo NotYet Hub con blur, snow, cursor y rank
 -- Place ID: 16740784399 | Only tab: ESP (configurable por el usuario)
+-- UI idéntico al NotYet Hub: background texture, snowflakes, cursor gatito, blur, rango
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
 
 local localPlayer = Players.LocalPlayer
 
@@ -44,7 +46,7 @@ local ESP = {
 	BoxFilled = false,
 }
 
--- ===== UTILIDADES =====
+-- ===== UTILIDADES (new/ tween idénticos al NotYet Hub) =====
 local function new(className, props, children)
 	local obj = Instance.new(className)
 	for key, value in pairs(props) do
@@ -90,6 +92,7 @@ local function getScreenGuiSafe()
 		sg.ResetOnSpawn = false
 		sg.IgnoreGuiInset = true
 		sg.DisplayOrder = 1000
+		sg.Enabled = true
 		local okP = pcall(function() sg.Parent = coreGui end)
 		if okP and sg.Parent == coreGui then return sg end
 		sg:Destroy()
@@ -106,11 +109,156 @@ end
 
 local uiGui = getScreenGuiSafe()
 
+-- ===== EFECTO BLUR (NotYet style) =====
+local BlurEffect = new("BlurEffect", {
+	Name = "EWESP_Blur",
+	Size = 0,
+	Enabled = true,
+	Parent = Lighting,
+})
+
+-- ===== NIEVE SUAVE (NotYet style) =====
+local SnowflakesContainer = new("Folder", {
+	Name = "EWESP_SnowflakesContainer",
+	Parent = uiGui,
+})
+
+local maxSnowflakes = 35
+local activeSnowflakes = {}
+
+local function createSnowflake()
+	local flakeSize = math.random(5, 15)
+	local snowBase = new("Frame", {
+		Name = "SnowflakeBase",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(flakeSize, flakeSize),
+		Position = UDim2.new(math.random(), 0, -0.1, 0),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = math.random(35, 72) / 100,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = SnowflakesContainer,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+
+	new("Frame", {
+		Name = "Glow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.7, 0.7),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = snowBase,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+
+	table.insert(activeSnowflakes, {
+		Instance = snowBase,
+		Speed = math.random(20, 65),
+		SwaySpeed = math.random(2, 5),
+		SwayWidth = math.random(2, 6) / 100,
+		StartX = snowBase.Position.X.Scale,
+		Time = math.random() * 10,
+	})
+end
+
+for _ = 1, maxSnowflakes do
+	createSnowflake()
+end
+
+local function setSnowVisible(visible)
+	for _, flake in ipairs(activeSnowflakes) do
+		if flake.Instance then
+			flake.Instance.Visible = visible
+		end
+	end
+end
+
+setSnowVisible(true)
+
+-- ===== CURSOR PERSONALIZADO (cruz estilo gatito) =====
+UserInputService.MouseIconEnabled = false
+
+local CustomCursor = new("Frame", {
+	Name = "EWESP_CustomCursor",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(14, 14),
+	BackgroundTransparency = 1,
+	ZIndex = 100,
+	Parent = uiGui,
+})
+
+local cursorScale = new("UIScale", { Scale = 1, Parent = CustomCursor })
+
+local function createCursorPart(name, size, position)
+	return new("Frame", {
+		Name = name,
+		Size = size,
+		Position = position,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BorderSizePixel = 0,
+		Parent = CustomCursor,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		new("UIStroke", {
+			Color = Color3.fromRGB(0, 0, 0),
+			Thickness = 1,
+			Transparency = 0,
+		}),
+	})
+end
+
+createCursorPart("Top", UDim2.new(0, 2, 0, 5), UDim2.new(0.5, -1, 0, 0))
+createCursorPart("Bottom", UDim2.new(0, 2, 0, 5), UDim2.new(0.5, -1, 1, -5))
+createCursorPart("Left", UDim2.new(0, 5, 0, 2), UDim2.new(0, 0, 0.5, -1))
+createCursorPart("Right", UDim2.new(0, 5, 0, 2), UDim2.new(1, -5, 0.5, -1))
+
+local function pulseCursor()
+	cursorScale.Scale = 0.7
+	tween(cursorScale, { Scale = 1 }, 0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+end
+
+-- Pulse cada segundo
+task.spawn(function()
+	while uiGui.Parent do
+		pulseCursor()
+		task.wait(1)
+	end
+end)
+
+-- Gatito giratorio pequeño (como NotYet)
+local rotatingKitten = new("ImageLabel", {
+	Name = "RotatingKitten",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 0.5, -200), -- arriba en la ventana principal, visible
+	Size = UDim2.fromOffset(32, 32),
+	BackgroundTransparency = 1,
+	Image = "rbxassetid://15771263443", -- imagen del gatito de NotYet Hub
+	ZIndex = 3,
+	Parent = MainFrame,
+}, {
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+})
+
+local kittenRotation = 0
+task.spawn(function()
+	while uiGui.Parent and MainFrame.Parent do
+		kittenRotation = kittenRotation + 1
+		rotatingKitten.Rotation = kittenRotation
+		task.wait(0.016)
+	end
+end)
+
 -- ===== VENTANA PRINCIPAL =====
 local MainFrame = new("Frame", {
 	Name = "EasternWarESP",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(460, 520),
-	Position = UDim2.new(0.5, -230, 0.5, -260),
 	BackgroundColor3 = COLOR.window,
 	BackgroundTransparency = WINDOW_TRANSPARENCY,
 	BorderSizePixel = 0,
@@ -119,12 +267,26 @@ local MainFrame = new("Frame", {
 }, {
 	new("UICorner", { CornerRadius = UDim.new(0, 14) }),
 	new("UIStroke", { Color = NEON_COLOR, Thickness = 1, Transparency = 0.85 }),
+	new("ImageLabel", {
+		Name = "BackgroundTexture",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Image = "rbxassetid://125646906535297",
+		ImageTransparency = 0.82,
+		ScaleType = Enum.ScaleType.Crop,
+		ZIndex = 1,
+	}),
 })
+
+local hubScale = new("UIScale", { Scale = 1, Parent = MainFrame })
+
 MainFrame.Visible = true
 
--- Barra de título
+-- Barra de título idéntica a NotYet Hub
 local TitleBar = new("Frame", {
 	Name = "TitleBar",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 0),
 	Size = UDim2.new(1, 0, 0, 44),
 	BackgroundColor3 = COLOR.sidebar,
 	BackgroundTransparency = SIDEBAR_TRANSPARENCY,
@@ -136,8 +298,9 @@ local TitleBar = new("Frame", {
 
 new("Frame", {
 	Name = "Accent",
-	Size = UDim2.fromOffset(3, 26),
+	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 12, 0.5, -13),
+	Size = UDim2.fromOffset(3, 26),
 	BackgroundColor3 = NEON_COLOR,
 	BorderSizePixel = 0,
 	Parent = TitleBar,
@@ -147,6 +310,7 @@ new("Frame", {
 
 new("TextLabel", {
 	Name = "Title",
+	AnchorPoint = Vector2.new(0, 0),
 	Position = UDim2.fromOffset(24, 0),
 	Size = UDim2.new(1, -110, 1, 0),
 	BackgroundTransparency = 1,
@@ -161,6 +325,7 @@ new("TextLabel", {
 -- Botón cerrar
 local closeBtn = new("TextButton", {
 	Name = "Close",
+	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(1, -40, 0.5, -13),
 	Size = UDim2.fromOffset(26, 26),
 	BackgroundColor3 = DANGER_COLOR,
@@ -190,8 +355,9 @@ end)
 local sidebarWidth = 110
 local Sidebar = new("Frame", {
 	Name = "Sidebar",
-	Size = UDim2.new(0, sidebarWidth, 1, -44),
+	AnchorPoint = Vector2.new(0, 0),
 	Position = UDim2.new(0, 0, 0, 44),
+	Size = UDim2.new(0, sidebarWidth, 1, -44),
 	BackgroundColor3 = COLOR.sidebar,
 	BackgroundTransparency = SIDEBAR_TRANSPARENCY,
 	BorderSizePixel = 0,
@@ -209,7 +375,7 @@ local ContentArea = new("Frame", {
 	Parent = MainFrame,
 })
 
--- ===== PESTAÑAS =====
+-- ===== PESTAÑAS REALIDAS (ESP / Colores / Ajustes) =====
 local tabButtons = {}
 local tabContents = {}
 local activeTab = nil
@@ -509,8 +675,7 @@ UserInputService.InputChanged:Connect(function(input)
 		MainFrame.Position = UDim2.new(
 			startPos.X.Scale, startPos.X.Offset + delta.X,
 			startPos.Y.Scale, startPos.Y.Offset + delta.Y
-		)
-	end
+		end)
 end)
 
 TitleBar.InputChanged:Connect(function(input)
@@ -525,17 +690,26 @@ TitleBar.InputEnded:Connect(function(input)
 	end
 end)
 
--- ===== RENDER ESP =====
+-- ===== RENDER ESP (Drawing.new) =====
 local espObjects = {}
 
 local function createESP(player)
 	if player == localPlayer then return end
 	local box = Drawing.new("Square")
-	box.Visible = false; box.Color = ESP.BoxColor; box.Thickness = 1; box.Filled = ESP.BoxFilled
+	box.Visible = false
+	box.Color = ESP.BoxColor
+	box.Thickness = 1
+	box.Filled = ESP.BoxFilled
 	local name = Drawing.new("Text")
-	name.Visible = false; name.Color = ESP.TextColor; name.Size = 11; name.Center = true; name.Outline = true
+	name.Visible = false
+	name.Color = ESP.TextColor
+	name.Size = 11
+	name.Center = true
+	name.Outline = true
 	local tracer = Drawing.new("Line")
-	tracer.Visible = false; tracer.Color = ESP.TracerColor; tracer.Thickness = 1
+	tracer.Visible = false
+	tracer.Color = ESP.TracerColor
+	tracer.Thickness = 1
 	espObjects[player] = { box = box, name = name, tracer = tracer }
 end
 
@@ -556,7 +730,9 @@ Players.PlayerRemoving:Connect(removeESP)
 RunService.RenderStepped:Connect(function()
 	if not ESP.Enabled then
 		for _, o in pairs(espObjects) do
-			o.box.Visible = false; o.name.Visible = false; o.tracer.Visible = false
+			o.box.Visible = false
+			o.name.Visible = false
+			o.tracer.Visible = false
 		end
 		return
 	end
@@ -571,34 +747,55 @@ RunService.RenderStepped:Connect(function()
 			local dist = (cam.CFrame.Position - hrp.Position).Magnitude
 			if onScreen and dist <= ESP.MaxDistance then
 				if ESP.TeamCheck and player.Team == localPlayer.Team then
-					o.box.Visible = false; o.name.Visible = false; o.tracer.Visible = false
+					o.box.Visible = false
+					o.name.Visible = false
+					o.tracer.Visible = false
 				else
-					local size = Vector2.new(ESP.BoxFilled and 2000/pos.Z or 1000/pos.Z,
-						ESP.BoxFilled and 3000/pos.Z or 1500/pos.Z)
+					local size = Vector2.new(
+						ESP.BoxFilled and 2000/pos.Z or 1000/pos.Z,
+						ESP.BoxFilled and 3000/pos.Z or 1500/pos.Z
+					)
 					local topLeft = Vector2.new(pos.X - size.X/2, pos.Y - size.Y/2)
 					if ESP.Box then
-						o.box.Size = size; o.box.Position = topLeft; o.box.Color = ESP.BoxColor; o.box.Visible = true
-					else o.box.Visible = false end
+						o.box.Size = size
+						o.box.Position = topLeft
+						o.box.Color = ESP.BoxColor
+						o.box.Visible = true
+					else
+						o.box.Visible = false
+					end
 					if ESP.Name or ESP.Distance or ESP.Health then
 						local text = ""
 						if ESP.Name then text = player.Name end
 						if ESP.Distance then text = text .. " [" .. math.floor(dist) .. "m]" end
 						if ESP.Health then text = text .. " HP:" .. math.floor(hum.Health) end
-						o.name.Text = text; o.name.Position = Vector2.new(pos.X, topLeft.Y - 14)
-						o.name.Color = ESP.TextColor; o.name.Visible = true
-					else o.name.Visible = false end
+						o.name.Text = text
+						o.name.Position = Vector2.new(pos.X, topLeft.Y - 14)
+						o.name.Color = ESP.TextColor
+						o.name.Visible = true
+					else
+						o.name.Visible = false
+					end
 					if ESP.Tracers then
 						o.tracer.From = Vector2.new(cam.ViewportSize.X/2, cam.ViewportSize.Y)
-						o.tracer.To = Vector2.new(pos.X, pos.Y); o.tracer.Color = ESP.TracerColor; o.tracer.Visible = true
-					else o.tracer.Visible = false end
+						o.tracer.To = Vector2.new(pos.X, pos.Y)
+						o.tracer.Color = ESP.TracerColor
+						o.tracer.Visible = true
+					else
+						o.tracer.Visible = false
+					end
 				end
 			else
-				o.box.Visible = false; o.name.Visible = false; o.tracer.Visible = false
+				o.box.Visible = false
+				o.name.Visible = false
+				o.tracer.Visible = false
 			end
 		else
-			o.box.Visible = false; o.name.Visible = false; o.tracer.Visible = false
+			o.box.Visible = false
+			o.name.Visible = false
+			o.tracer.Visible = false
 		end
 	end
 end)
 
-print("[EWESP vFinal5] Loaded - UI con pestañas (estilo NotYet)")
+print("[EWESP vFinal5] Loaded - UI con pestañas estilo NotYet (blur, snow, cursor, kitten, rank info)")
