@@ -1441,7 +1441,7 @@ local scriptList = {
 	{ Name = "La Colonia", ID = 5023011856, URL = 'loadstring(game:HttpGet("https://loadstring.net/raw/5PQ3PHlAco"))()' },
 	{ Name = "Rancheria", ID = 17209126270, URL = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/NotYetHubb/notyet-hub/main/RancheriaLoader.lua"))()' },
 	{ Name = "Ragdoll Prision", ID = 92528719214375, URL = 'loadstring(game:HttpGet("https://loadstring.net/raw/BdfNHL2eEi"))()' },
-	{ Name = "Eastern War", ID = 16740784399, URL = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/NotYetHubb/notyet-hub/main/EWESP_vFinal.lua"))()' },
+	{ Name = "Eastern War", ID = 16740784399, URL = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/NotYetHubb/notyet-hub/main/EWESP_vFinal2.lua"))()' },
 }
 
 -- ============================================================
